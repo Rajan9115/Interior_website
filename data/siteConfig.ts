@@ -72,6 +72,10 @@ export const mainNavItems: NavItem[] = [
     href: "/projects",
   },
   {
+    title: "Our Work",
+    href: "/our-work",
+  },
+  {
     title: "About",
     href: "/about",
   },
@@ -91,6 +95,7 @@ export const footerServices: NavItem[] = [
 export const footerCompany: NavItem[] = [
   { title: "About Our Work", href: "/about" },
   { title: "Completed Projects", href: "/projects" },
+  { title: "Explore Our Work", href: "/our-work" },
   { title: "Request an Estimate", href: "/contact" },
   { title: "Verified Services", href: "/services" },
 ];

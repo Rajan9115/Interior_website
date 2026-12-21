@@ -1,4 +1,10 @@
 import { Project, ServiceCategory, BeforeAfterPair } from "@/types/project";
+import {
+  WorkCategory,
+  WorkCategoryDetail,
+  WorkGalleryItem,
+  PaginationMeta,
+} from "@/types/work-gallery";
 import { projectsData } from "@/data/projects";
 import { servicesData } from "@/data/services";
 import { ServiceDetail } from "@/types/service";
@@ -356,5 +362,138 @@ export async function fetchPublicSettings(): Promise<Record<string, unknown>> {
   }
 
   return {};
+}
+
+/**
+ * Fetches active, non-empty Work Gallery categories from the backend API.
+ * Returns an empty array if none are published or API is offline (never fabricates fake categories).
+ */
+export async function fetchWorkCategories(options?: {
+  featured?: boolean;
+}): Promise<WorkCategory[]> {
+  const query = new URLSearchParams();
+  if (typeof options?.featured === "boolean") {
+    query.set("featured", options.featured.toString());
+  }
+  const url = `${API_BASE}/work-categories${query.toString() ? `?${query.toString()}` : ""}`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      next: {
+        tags: ["work-categories"],
+        revalidate: 60,
+      },
+    });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        return json.data;
+      }
+    }
+  } catch {
+    // Graceful empty return
+  }
+
+  return [];
+}
+
+/**
+ * Fetches a single active, non-empty Work Category with paginated gallery items.
+ */
+export async function fetchWorkCategoryBySlug(
+  slug: string,
+  options?: { page?: number; pageSize?: number }
+): Promise<WorkCategoryDetail | null> {
+  const query = new URLSearchParams();
+  if (options?.page) query.set("page", options.page.toString());
+  if (options?.pageSize) query.set("pageSize", options.pageSize.toString());
+
+  const url = `${API_BASE}/work-categories/${encodeURIComponent(slug)}${
+    query.toString() ? `?${query.toString()}` : ""
+  }`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      next: {
+        tags: [`work-category-${slug}`, "work-categories"],
+        revalidate: 60,
+      },
+    });
+    clearTimeout(timeoutId);
+
+    if (res.status === 404) return null;
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data) {
+        return json.data;
+      }
+    }
+  } catch {
+    // Offline
+  }
+
+  return null;
+}
+
+/**
+ * Fetches paginated gallery media items across active Work Categories.
+ */
+export async function fetchWorkGalleryItems(options?: {
+  category?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<{ items: WorkGalleryItem[]; meta: PaginationMeta }> {
+  const query = new URLSearchParams();
+  if (options?.category) query.set("category", options.category);
+  if (options?.page) query.set("page", options.page.toString());
+  if (options?.pageSize) query.set("pageSize", options.pageSize.toString());
+
+  const url = `${API_BASE}/work-gallery${query.toString() ? `?${query.toString()}` : ""}`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      next: {
+        tags: ["work-categories", "work-gallery"],
+        revalidate: 60,
+      },
+    });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        return {
+          items: json.data,
+          meta: json.meta || {
+            page: options?.page || 1,
+            pageSize: options?.pageSize || 24,
+            total: json.data.length,
+            totalPages: 1,
+          },
+        };
+      }
+    }
+  } catch {
+    // Offline
+  }
+
+  return {
+    items: [],
+    meta: { page: 1, pageSize: options?.pageSize || 24, total: 0, totalPages: 0 },
+  };
 }
 

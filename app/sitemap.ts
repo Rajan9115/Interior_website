@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 import { siteConfig } from "@/data/siteConfig";
 import { servicesData } from "@/data/services";
-import { fetchPublishedProjects } from "@/lib/api/public-client";
+import { fetchPublishedProjects, fetchWorkCategories } from "@/lib/api/public-client";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = siteConfig.url.replace(/\/$/, "");
@@ -28,6 +28,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
+      url: `${baseUrl}/our-work`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
       url: `${baseUrl}/about`,
       lastModified,
       changeFrequency: "monthly",
@@ -49,6 +55,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
+  // Work Gallery Category Routes (active, non-empty only)
+  const workCategoryRoutes: MetadataRoute.Sitemap = (await fetchWorkCategories()).map((cat) => ({
+    url: `${baseUrl}/our-work/${cat.slug}`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
   // Project Detail Routes
   const projectRoutes: MetadataRoute.Sitemap = (await fetchPublishedProjects()).map((proj) => ({
     url: `${baseUrl}/projects/${proj.slug}`,
@@ -57,6 +71,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...serviceRoutes, ...projectRoutes];
+  return [...staticRoutes, ...serviceRoutes, ...workCategoryRoutes, ...projectRoutes];
 }
 

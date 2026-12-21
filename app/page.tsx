@@ -7,14 +7,18 @@ import { HeroSection } from "@/components/sections/HeroSection";
 import { TrustStrip } from "@/components/sections/TrustStrip";
 import { ServicesGrid } from "@/components/services/ServicesGrid";
 import { PortfolioSection } from "@/components/sections/PortfolioSection";
+import { OurWorkHomeSection } from "@/components/sections/OurWorkHomeSection";
 import { WhyChooseUs } from "@/components/sections/WhyChooseUs";
 import { ProcessSection } from "@/components/sections/ProcessSection";
 import { HomeCTA } from "@/components/sections/HomeCTA";
 import { servicesData } from "@/data/services";
-import { fetchHomepageContent } from "@/lib/api/public-client";
+import { fetchHomepageContent, fetchWorkCategories } from "@/lib/api/public-client";
 
 export default async function Home() {
-  const { featuredProjects } = await fetchHomepageContent();
+  const [{ featuredProjects }, workCategories] = await Promise.all([
+    fetchHomepageContent(),
+    fetchWorkCategories(),
+  ]);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -50,6 +54,9 @@ export default async function Home() {
 
       {/* 4. Featured Completed Projects (Authentic Portfolio) */}
       <PortfolioSection projects={featuredProjects} />
+
+      {/* 4.5 Category-Wise Our Work Gallery Preview */}
+      <OurWorkHomeSection categories={workCategories} />
 
       {/* 5. Why Choose Us (Factual Multi-Trade Advantages) */}
       <WhyChooseUs />

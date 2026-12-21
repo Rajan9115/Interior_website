@@ -18,25 +18,41 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const path = body.path || request.nextUrl.searchParams.get("path");
   const tag = body.tag || request.nextUrl.searchParams.get("tag");
+  const tags: string[] = Array.isArray(body.tags) ? body.tags : [];
+  const paths: string[] = Array.isArray(body.paths) ? body.paths : [];
 
   if (tag) {
     revalidateTag(tag, { expire: 0 });
   }
+  for (const t of tags) {
+    if (typeof t === "string" && t.trim()) {
+      revalidateTag(t.trim(), { expire: 0 });
+    }
+  }
 
   if (path) {
     revalidatePath(path);
-  } else {
-    // Default: revalidate projects and homepage
+  }
+  for (const p of paths) {
+    if (typeof p === "string" && p.trim()) {
+      revalidatePath(p.trim());
+    }
+  }
+
+  if (!tag && !path && tags.length === 0 && paths.length === 0) {
+    // Default: revalidate projects, work gallery, and homepage
     revalidatePath("/projects");
+    revalidatePath("/our-work");
     revalidatePath("/");
     revalidateTag("projects", { expire: 0 });
+    revalidateTag("work-categories", { expire: 0 });
   }
 
   return NextResponse.json({
     success: true,
     revalidated: true,
-    path: path || "all",
-    tag: tag || "all",
+    path: path || paths.join(",") || "all",
+    tag: tag || tags.join(",") || "all",
     timestamp: Date.now(),
   });
 }
