@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { MessageSquare, Send, AlertCircle, Phone, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useGlobalLoader } from "@/components/providers/GlobalLoaderProvider";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { contactConfig } from "@/data/siteConfig";
 
@@ -36,6 +37,7 @@ export function EnquiryForm() {
   >("idle");
   const [serverError, setServerError] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState("");
+  const { withLoader } = useGlobalLoader();
 
   const servicesList = [
     "All Four Trades (Complete Fit-Out)",
@@ -110,24 +112,29 @@ export function EnquiryForm() {
     setServerError(null);
 
     try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          honeypot,
-        }),
-      });
+      await withLoader(
+        async () => {
+          const res = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ...formData,
+              honeypot,
+            }),
+          });
 
-      const json = await res.json();
+          const json = await res.json();
 
-      if (!res.ok || !json.success) {
-        throw new Error(
-          json.message || "Failed to submit enquiry. Please connect directly via WhatsApp."
-        );
-      }
+          if (!res.ok || !json.success) {
+            throw new Error(
+              json.message || "Failed to submit enquiry. Please connect directly via WhatsApp."
+            );
+          }
 
-      setSubmissionStatus("success");
+          setSubmissionStatus("success");
+        },
+        { label: "Sending your enquiry..." }
+      );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Network error. Please use WhatsApp.";
       setServerError(msg);

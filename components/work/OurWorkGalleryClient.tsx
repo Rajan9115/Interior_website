@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ArrowUpRight, Images, Loader2 } from "lucide-react";
 import { WorkCategory, WorkGalleryItem, PaginationMeta } from "@/types/work-gallery";
 import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary";
+import { useGlobalLoader } from "@/components/providers/GlobalLoaderProvider";
 import { CategoryGalleryGrid } from "./CategoryGalleryGrid";
 
 interface OurWorkGalleryClientProps {
@@ -26,33 +27,44 @@ export function OurWorkGalleryClient({
   const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const { withLoader } = useGlobalLoader();
 
   const fetchGallery = useCallback(
     async (slug: string, page: number, append: boolean) => {
-      if (append) setIsLoadingMore(true);
-      else setIsLoading(true);
+      const execute = async () => {
+        if (append) setIsLoadingMore(true);
+        else setIsLoading(true);
 
-      try {
-        const params = new URLSearchParams({
-          category: slug,
-          page: page.toString(),
-          pageSize: "18",
-        });
-        const res = await fetch(`${apiBaseUrl}/work-gallery?${params.toString()}`);
-        if (!res.ok) throw new Error("Failed to load gallery");
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data)) {
-          setItems((prev) => (append ? [...prev, ...json.data] : json.data));
-          if (json.meta) setMeta(json.meta);
+        try {
+          const params = new URLSearchParams({
+            category: slug,
+            page: page.toString(),
+            pageSize: "18",
+          });
+          const res = await fetch(`${apiBaseUrl}/work-gallery?${params.toString()}`);
+          if (!res.ok) throw new Error("Failed to load gallery");
+          const json = await res.json();
+          if (json.success && Array.isArray(json.data)) {
+            setItems((prev) => (append ? [...prev, ...json.data] : json.data));
+            if (json.meta) setMeta(json.meta);
+          }
+        } catch {
+          if (!append) setItems([]);
+        } finally {
+          setIsLoading(false);
+          setIsLoadingMore(false);
         }
-      } catch {
-        if (!append) setItems([]);
-      } finally {
-        setIsLoading(false);
-        setIsLoadingMore(false);
+      };
+
+      // Keep "Load More" as an inline button spinner to preserve scroll context;
+      // show the global architectural loader when switching categories.
+      if (append) {
+        await execute();
+      } else {
+        await withLoader(execute, { label: "Loading gallery..." });
       }
     },
-    [apiBaseUrl]
+    [apiBaseUrl, withLoader]
   );
 
   const handleSelectCategory = (slug: string) => {

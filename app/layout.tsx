@@ -3,6 +3,7 @@ import { Manrope, Inter } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { GlobalLoaderProvider } from "@/components/providers/GlobalLoaderProvider";
 import { siteConfig, contactConfig } from "@/data/siteConfig";
 
 // Single source of truth for typography: loaded once globally
@@ -130,9 +131,11 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-[#F7F5F0] text-[#172B40] selection:bg-[#B58A58]/25 selection:text-[#172B40]">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <GlobalLoaderProvider>
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+        </GlobalLoaderProvider>
       </body>
     </html>
   );
